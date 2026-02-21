@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skioneczek — Personal Site</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne+Mono&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0f;
+    --bg: #0d0d1a;
+    --pink: #ff2d78;
+    --cyan: #00f5ff;
+    --purple: #9d4edd;
+    --green: #39ff14;
+    --yellow: #ffe600;
+    --white: #f0f0f0;
+    --card-bg: #141422;
+    --border: rgba(0,245,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ─── CURSOR ─── */
+  .cursor {
+    width: 10px; height: 10px;
+    background: var(--cyan);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, background 0.2s, border-radius 0.2s;
+    mix-blend-mode: difference;
+  }
+  .cursor.clicking { width: 6px; height: 6px; background: var(--pink); }
+  .cursor-ring {
+    width: 38px; height: 38px;
+    border: 1.5px solid var(--pink);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: border-color 0.3s, border-radius 0.3s, width 0.3s, height 0.3s;
+  }
+  .cursor-ring.on-link {
+    border-radius: 4px;
+    border-color: var(--cyan);
+  }
+  .trail-dot {
+    position: fixed;
+    border-radius: 50%;
+    background: var(--pink);
+    pointer-events: none;
+    z-index: 9990;
+    transform: translate(-50%,-50%);
+  }
+
+  /* ─── NOISE ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.4;
+  }
+
+  /* ─── CLICK RIPPLE ─── */
+  .ripple {
+    position: fixed;
+    border-radius: 50%;
+    border: 1.5px solid var(--cyan);
+    pointer-events: none;
+    z-index: 9997;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 1;
+    animation: rippleOut 0.6s ease-out forwards;
+  }
+  @keyframes rippleOut { to { transform: translate(-50%,-50%) scale(4); opacity: 0; } }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1.2rem 3rem;
+    background: rgba(13,13,26,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    transition: padding 0.3s;
+  }
+  nav.scrolled { padding: 0.7rem 3rem; }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem; letter-spacing: 4px;
+    color: var(--cyan);
+    text-shadow: 0 0 20px var(--cyan);
+    transition: letter-spacing 0.4s, text-shadow 0.4s;
+    cursor: none;
+  }
+  .nav-logo:hover {
+    letter-spacing: 9px;
+    text-shadow: 0 0 40px var(--cyan), 0 0 80px rgba(0,245,255,0.3);
+  }
+
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    color: var(--white); text-decoration: none;
+    font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase;
+    position: relative; transition: color 0.2s;
+  }
+  /* text fill slide on nav links */
+  .nav-links a::before {
+    content: attr(data-text);
+    position: absolute; top: 0; left: 0;
+    color: var(--pink);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.4s ease;
+    white-space: nowrap;
+  }
+  .nav-links a:hover::before { clip-path: inset(0 0% 0 0); }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -3px; left: 0;
+    width: 0; height: 1px; background: var(--pink);
+    transition: width 0.3s;
+  }
+  .nav-links a:hover::after { width: 100%; }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 0 3rem; position: relative; overflow: hidden;
+  }
+  .hero-bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove { to { background-position: 0 60px; } }
+
+  .hero-parallax {
+    position: absolute; inset: -50px;
+    pointer-events: none; will-change: transform;
+    transition: transform 0.08s linear;
+  }
+  .hero-glow-1 {
+    position: absolute; width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(157,78,221,0.18) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    animation: floatGlow 6s ease-in-out infinite;
+  }
+  .hero-glow-2 {
+    position: absolute; width: 400px; height: 400px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,45,120,0.12) 0%, transparent 70%);
+    bottom: 0; left: 200px;
+    animation: floatGlow 8s ease-in-out infinite reverse;
+  }
+  @keyframes floatGlow {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-30px); }
+  }
+
+  .hero-eyebrow {
+    font-size: 0.7rem; letter-spacing: 5px; text-transform: uppercase;
+    color: var(--green); margin-bottom: 1rem;
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 12rem);
+    line-height: 0.9; letter-spacing: 4px; color: var(--white);
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .hero-name .glitch {
+    position: relative; display: inline-block;
+    color: var(--cyan);
+    text-shadow: 0 0 40px rgba(0,245,255,0.5);
+    animation: glitch 4s infinite;
+    cursor: none;
+  }
+  @keyframes glitch {
+    0%,90%,100% { text-shadow: 0 0 40px rgba(0,245,255,0.5); transform: none; }
+    92% { text-shadow: -4px 0 var(--pink), 4px 0 var(--cyan); transform: skewX(-2deg); }
+    94% { text-shadow: 4px 0 var(--pink), -4px 0 var(--purple); transform: skewX(2deg); }
+    96% { text-shadow: 0 0 40px rgba(0,245,255,0.5); transform: none; }
+  }
+  .hero-tagline {
+    margin-top: 2rem; font-size: 1rem;
+    color: rgba(240,240,240,0.5); max-width: 500px; line-height: 1.8;
+    animation: fadeUp 0.8s 0.4s ease both;
+  }
+  .hero-tagline .accent { color: var(--pink); }
+  .type-cursor {
+    display: inline-block; width: 2px; height: 1em;
+    background: var(--pink); margin-left: 3px;
+    animation: blink 1s step-end infinite; vertical-align: text-bottom;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .hero-cta {
+    margin-top: 3rem; display: flex; gap: 1.5rem;
+    animation: fadeUp 0.8s 0.6s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.9rem 2.2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase;
+    text-decoration: none; border: none; cursor: none;
+    transition: all 0.25s; position: relative; overflow: hidden;
+  }
+  .btn::after {
+    content: '';
+    position: absolute; top: -50%; left: -75%;
+    width: 50%; height: 200%;
+    background: rgba(255,255,255,0.15);
+    transform: skewX(-20deg);
+    transition: left 0.5s ease;
+  }
+  .btn:hover::after { left: 125%; }
+  .btn-primary {
+    background: var(--pink); color: var(--black); font-weight: 700;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .btn-primary:hover { background: var(--cyan); transform: translateY(-3px) scale(1.03); box-shadow: 0 10px 30px rgba(0,245,255,0.3); }
+  .btn-primary:active { transform: translateY(0) scale(0.97); }
+  .btn-outline {
+    background: transparent; color: var(--cyan); border: 1px solid var(--cyan);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .btn-outline:hover { background: rgba(0,245,255,0.1); transform: translateY(-3px) scale(1.03); box-shadow: 0 10px 30px rgba(0,245,255,0.15); }
+  .btn-outline:active { transform: translateY(0) scale(0.97); }
+
+  /* ─── SECTIONS ─── */
+  section { padding: 6rem 3rem; position: relative; z-index: 1; }
+  .section-label { font-size: 0.65rem; letter-spacing: 6px; text-transform: uppercase; color: var(--purple); margin-bottom: 0.8rem; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem,6vw,5rem); letter-spacing: 3px; line-height: 1; margin-bottom: 3rem; }
+  .section-title em { font-style: normal; color: var(--cyan); }
+  .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--cyan), var(--pink), transparent); opacity: 0.3; }
+
+  /* ─── ABOUT ─── */
+  .about-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 5rem; align-items: center; }
+  .about-avatar { position: relative; display: flex; justify-content: center; }
+  .avatar-frame { width: 280px; height: 280px; position: relative; }
+  .avatar-placeholder {
+    width: 280px; height: 280px;
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 5rem; position: relative; z-index: 1;
+    clip-path: polygon(15% 0%, 85% 0%, 100% 15%, 100% 85%, 85% 100%, 15% 100%, 0% 85%, 0% 15%);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.4s;
+    animation: pulseGlow 3s ease-in-out infinite;
+    cursor: none;
+  }
+  .avatar-placeholder:hover { transform: scale(1.07) rotate(3deg); box-shadow: 0 0 80px rgba(255,45,120,0.6); }
+  @keyframes pulseGlow {
+    0%,100% { box-shadow: 0 0 40px rgba(157,78,221,0.4); }
+    50% { box-shadow: 0 0 80px rgba(157,78,221,0.8), 0 0 120px rgba(255,45,120,0.3); }
+  }
+  .avatar-frame::before {
+    content: ''; position: absolute; inset: -10px;
+    background: linear-gradient(135deg, var(--cyan), var(--pink), var(--purple));
+    clip-path: polygon(15% 0%, 85% 0%, 100% 15%, 100% 85%, 85% 100%, 15% 100%, 0% 85%, 0% 15%);
+    z-index: 0; animation: rotateBorder 6s linear infinite; opacity: 0.6;
+  }
+  @keyframes rotateBorder { to { filter: hue-rotate(360deg); } }
+  .avatar-tag {
+    position: absolute; bottom: -20px; right: -30px;
+    background: var(--yellow); color: var(--black);
+    font-weight: 700; font-size: 0.7rem; padding: 0.4rem 0.8rem; letter-spacing: 1px;
+    transform: rotate(3deg);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    cursor: none;
+  }
+  .avatar-tag:hover { transform: rotate(-4deg) scale(1.12); }
+
+  .about-text p { font-size: 0.9rem; line-height: 2; color: rgba(240,240,240,0.7); margin-bottom: 1.5rem; }
+  .about-text strong { color: var(--cyan); position: relative; }
+  .about-text strong::after {
+    content: ''; position: absolute; bottom: -1px; left: 0;
+    width: 100%; height: 1px; background: var(--cyan);
+    transform: scaleX(0); transition: transform 0.3s; transform-origin: left;
+  }
+  .about-text strong:hover::after { transform: scaleX(1); }
+
+  .stats-row { display: flex; gap: 3rem; margin-top: 2.5rem; }
+  .stat { display: flex; flex-direction: column; cursor: none; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 3rem; color: var(--pink); line-height: 1;
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+  .stat:hover .stat-num { color: var(--cyan); text-shadow: 0 0 20px rgba(0,245,255,0.5); }
+  .stat-label { font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase; color: rgba(240,240,240,0.4); margin-top: 0.2rem; }
+  @keyframes countPop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+
+  /* ─── YOUTUBE ─── */
+  .yt-section { background: rgba(20,20,34,0.5); }
+  .yt-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    padding: 3rem; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 4rem; align-items: center; position: relative; overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+    transition: box-shadow 0.4s;
+  }
+  .yt-card:hover { box-shadow: 0 0 60px rgba(255,45,120,0.1); }
+  .yt-card::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: linear-gradient(180deg, var(--pink), var(--purple));
+  }
+  .yt-logo {
+    font-family: 'Bebas Neue', sans-serif; font-size: 4rem; color: var(--pink); letter-spacing: 2px;
+    text-shadow: 0 0 30px rgba(255,45,120,0.5);
+    transition: letter-spacing 0.4s, text-shadow 0.4s;
+    cursor: none;
+  }
+  .yt-logo:hover { letter-spacing: 7px; text-shadow: 0 0 60px rgba(255,45,120,0.9); }
+  .yt-logo span { color: var(--white); }
+  .yt-desc { font-size: 0.85rem; line-height: 2; color: rgba(240,240,240,0.6); margin: 1.5rem 0; }
+  .yt-topics { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
+  .tag {
+    background: rgba(157,78,221,0.2); border: 1px solid rgba(157,78,221,0.4);
+    color: var(--purple); padding: 0.3rem 0.8rem;
+    font-size: 0.65rem; letter-spacing: 1px; text-transform: uppercase;
+    transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    cursor: none;
+  }
+  .tag:hover { background: rgba(157,78,221,0.5); color: var(--white); border-color: var(--purple); transform: translateY(-3px) scale(1.08); }
+
+  .video-mock {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid var(--border); padding: 1rem; margin-bottom: 1rem;
+    display: flex; gap: 1rem; align-items: center;
+    transition: border-color 0.25s, transform 0.3s, box-shadow 0.3s;
+    cursor: none; position: relative; overflow: hidden;
+  }
+  /* shimmer sweep */
+  .video-mock::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,45,120,0.05), transparent);
+    transform: translateX(-100%); transition: transform 0.5s ease;
+  }
+  .video-mock:hover::after { transform: translateX(100%); }
+  .video-mock:hover { border-color: var(--pink); transform: translateX(10px); box-shadow: -5px 0 25px rgba(255,45,120,0.2); }
+  .video-thumb {
+    width: 80px; height: 50px;
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .video-mock:hover .video-thumb { transform: scale(1.15); }
+  .video-info-text { font-size: 0.75rem; line-height: 1.5; }
+  .video-info-text strong { color: var(--white); font-size: 0.8rem; }
+  .video-info-text span { color: rgba(240,240,240,0.4); font-size: 0.65rem; }
+
+  /* ─── PROJECTS ─── */
+  .projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px,1fr)); gap: 1.5rem; }
+  .project-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    padding: 2rem; position: relative; overflow: hidden; cursor: none;
+    transition: transform 0.35s cubic-bezier(0.34,1.3,0.64,1), border-color 0.3s, box-shadow 0.3s;
+    clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 0 100%);
+  }
+  .project-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--pink));
+    transform: scaleX(0); transform-origin: left; transition: transform 0.4s;
+  }
+  /* mouse spotlight */
+  .project-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle 180px at var(--mx,50%) var(--my,50%), rgba(0,245,255,0.07), transparent 70%);
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .project-card:hover::after { opacity: 1; }
+  .project-card:hover { transform: translateY(-8px) scale(1.015); border-color: rgba(0,245,255,0.35); box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+  .project-card:hover::before { transform: scaleX(1); }
+
+  .project-icon {
+    font-size: 2.5rem; margin-bottom: 1rem; display: inline-block;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .project-card:hover .project-icon { transform: scale(1.35) rotate(-12deg); }
+
+  .project-title { font-family: 'Syne Mono', monospace; font-size: 1.1rem; color: var(--white); margin-bottom: 0.5rem; }
+  .project-desc { font-size: 0.78rem; line-height: 1.8; color: rgba(240,240,240,0.5); margin-bottom: 1.5rem; }
+
+  .project-tech { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .tech-badge {
+    background: rgba(0,245,255,0.08); border: 1px solid rgba(0,245,255,0.2);
+    color: var(--cyan); font-size: 0.6rem; padding: 0.2rem 0.6rem; letter-spacing: 1px;
+    transition: background 0.2s, border-color 0.2s, transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    cursor: none;
+  }
+  .tech-badge:hover { background: rgba(0,245,255,0.22); border-color: var(--cyan); transform: translateY(-3px) scale(1.1); }
+
+  .project-links { display: flex; gap: 1rem; }
+  .project-link {
+    font-size: 0.65rem; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--pink); text-decoration: none;
+    display: flex; align-items: center; gap: 0.4rem;
+    transition: color 0.2s, gap 0.25s; position: relative;
+  }
+  .project-link::after {
+    content: ''; position: absolute; bottom: -2px; left: 0;
+    width: 0; height: 1px; background: var(--cyan); transition: width 0.3s;
+  }
+  .project-link:hover { color: var(--cyan); gap: 0.8rem; }
+  .project-link:hover::after { width: 100%; }
+
+  /* ─── CONTACT ─── */
+  .contact-section { text-align: center; position: relative; overflow: hidden; }
+  .contact-section::before {
+    content: 'CONNECT'; position: absolute;
+    font-family: 'Bebas Neue', sans-serif; font-size: 20vw;
+    color: rgba(255,255,255,0.02); top: 50%; left: 50%;
+    transform: translate(-50%,-50%); white-space: nowrap; pointer-events: none;
+  }
+  .social-grid { display: flex; justify-content: center; gap: 1.5rem; margin-top: 3rem; flex-wrap: wrap; }
+  .social-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    padding: 1.5rem 2.5rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    text-decoration: none; color: var(--white);
+    transition: all 0.35s cubic-bezier(0.34,1.3,0.64,1);
+    cursor: none; position: relative; overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .social-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,45,120,0.08) 50%, transparent 60%);
+    transform: translateX(-100%) skewX(-15deg);
+    transition: transform 0.5s ease;
+  }
+  .social-card:hover::before { transform: translateX(200%) skewX(-15deg); }
+  .social-card:hover { background: rgba(255,45,120,0.1); border-color: var(--pink); transform: translateY(-9px) scale(1.05); box-shadow: 0 20px 40px rgba(255,45,120,0.15); }
+  .social-card:active { transform: translateY(-3px) scale(0.98); }
+  .social-icon { font-size: 1.8rem; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+  .social-card:hover .social-icon { transform: scale(1.35) rotate(12deg); }
+  .social-name { font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: rgba(240,240,240,0.5); }
+
+  /* ─── MARQUEE ─── */
+  .marquee-wrap {
+    overflow: hidden;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 1rem 0; background: rgba(157,78,221,0.05);
+  }
+  .marquee-track { display: flex; animation: marqueeAnim 20s linear infinite; white-space: nowrap; }
+  .marquee-wrap:hover .marquee-track { animation-duration: 7s; }
+  .marquee-item {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; letter-spacing: 4px;
+    color: rgba(240,240,240,0.15); padding: 0 3rem; flex-shrink: 0;
+    transition: color 0.3s; cursor: none;
+  }
+  .marquee-item.accent { color: var(--pink); opacity: 0.6; }
+  .marquee-item:hover { color: var(--cyan); }
+  @keyframes marqueeAnim { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+  /* ─── SCROLL INDICATOR ─── */
+  .scroll-indicator {
+    position: absolute; bottom: 3rem; left: 3rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    font-size: 0.6rem; letter-spacing: 3px; color: rgba(240,240,240,0.3);
+    text-transform: uppercase; writing-mode: vertical-rl;
+    animation: fadeUp 1s 1s ease both;
+  }
+  .scroll-line { width: 1px; height: 60px; background: linear-gradient(var(--cyan), transparent); animation: scrollPulse 2s ease-in-out infinite; }
+  @keyframes scrollPulse {
+    0%{opacity:0;transform:scaleY(0);transform-origin:top}
+    50%{opacity:1}
+    100%{opacity:0;transform:scaleY(1);transform-origin:top}
+  }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem;
+    background: var(--card-bg); border: 1px solid var(--cyan);
+    color: var(--cyan); padding: 0.8rem 1.4rem;
+    font-size: 0.7rem; letter-spacing: 1px; z-index: 9000;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+    transform: translateY(80px); opacity: 0;
+    transition: transform 0.4s cubic-bezier(0.34,1.3,0.64,1), opacity 0.4s;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ─── REVEAL ─── */
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ─── FOOTER ─── */
+  footer { text-align: center; padding: 2rem; font-size: 0.65rem; letter-spacing: 2px; color: rgba(240,240,240,0.2); border-top: 1px solid var(--border); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .hero, section { padding: 4rem 1.5rem; }
+    .about-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .yt-card { grid-template-columns: 1fr; gap: 2rem; }
+    .stats-row { gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="toast" id="toast"></div>
+
+<!-- NAV -->
+<nav id="mainNav">
+  <div class="nav-logo">SK</div>
+  <div class="nav-links">
+    <a href="#about"    data-text="About">About</a>
+    <a href="#youtube"  data-text="YouTube">YouTube</a>
+    <a href="#projects" data-text="Projects">Projects</a>
+    <a href="#contact"  data-text="Contact">Contact</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-parallax" id="heroParallax">
+    <div class="hero-glow-1"></div>
+    <div class="hero-glow-2"></div>
+  </div>
+
+  <div class="hero-eyebrow">✦ Welcome to my corner of the internet! XD✦</div>
+  <h1 class="hero-name">
+    HEY, I'M<br>
+    <span class="glitch" id="heroName">SKIONEK</span>
+  </h1>
+  <p class="hero-tagline">
+    developer · creator · <span class="accent">femboy</span><br>
+    <span id="typewriterText"></span><span class="type-cursor"></span>
+  </p>
+  <div class="hero-cta">
+    <a href="#projects"  class="btn btn-primary">Watch Channel ▶</a>
+    <a href="#youtube" class="btn btn-outline">View Projects →</a>
+  </div>
+  <div class="scroll-indicator"><div class="scroll-line"></div>Scroll</div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span class="marquee-item">CODE</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">CREATE</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">YOUTUBE</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">DESIGN</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">BUILD</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">EXPLORE</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">CODE</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">CREATE</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">YOUTUBE</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">DESIGN</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">BUILD</span><span class="marquee-item accent">★</span>
+    <span class="marquee-item">EXPLORE</span><span class="marquee-item accent">★</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-label reveal">// 01 — Who am I</div>
+  <h2 class="section-title reveal">ABOUT <em>ME</em></h2>
+  <div class="about-grid">
+    <div class="about-avatar reveal">
+      <div class="avatar-frame">
+        <div class="avatar-placeholder" id="avatarEmoji">😈</div>
+        <div class="avatar-tag">← CLICK ME!</div>
+      </div>
+    </div>
+    <div class="about-text reveal">
+      <p>Hey! I'm <strong>Skionek</strong>, a 16-year-old <strong>developer / creator</strong> from <strong>Jelenia Góra, Poland.</strong> I've been obsessed with building stuff on the internet since I was old enough to spam HTML tags on Notepad. Also i love <strong>working on cars</strong>, <strong>photography</strong> and <strong>gameing</strong>.</p>
+      <p>I'm a high school student, i go to <strong><a href="https://nowy.elektronik.jgora.pl/" target="_blank">ZSE Jelenia Góra</a></strong>.</p>
+      <p>When I'm not learning, you'll find me <strong>overthinking about life</strong>, <strong>walking around city taking pictures</strong> or just hanging out.</p>
+      <p></p>
+      <div class="stats-row">
+        <div class="stat">
+          <span class="stat-num" data-target="n/a" data-suffix="?">0+</span>
+          <span class="stat-label">Projects Built</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num" data-target="n/a" data-suffix="?">0K</span>
+          <span class="stat-label">Subscribers</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">∞</span>
+          <span class="stat-label">Coffees drunk</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- YOUTUBE -->
+<section id="youtube" class="yt-section">
+  <div class="section-label reveal">// 02 — Content</div>
+  <h2 class="section-title reveal">MY <em>CHANNEL</em></h2>
+  <div class="yt-card reveal">
+    <div class="yt-info">
+      <div class="yt-logo">YOU<span>TUBE</span></div>
+      <p class="yt-desc">I make videos about <strong>electronics</strong> and some <strong>coding</strong> — tutorials, devlogs, and whatever rabbit hole I'm currently spiraling into. No fluff, just vibes and actual content.</p>
+      <div class="yt-topics">
+        <span class="tag">Electronics</span>
+        <span class="tag">Devlogs</span>
+        <span class="tag">Tech</span>
+        <span class="tag">Gaming</span>
+      </div>
+      <a href="https://www.youtube.com/@napewnonieskionek" target="_blank" class="btn btn-primary" data-toast="🎬 Opening external link!">Subscribe ▶</a>
+    </div>
+    <div class="yt-preview">
+      <div class="video-mock"><div class="video-thumb">▶</div><div class="video-info-text"><strong>Lorem ipsum</strong><br><span>XXX views · X days ago</span></div></div>
+      <div class="video-mock"><div class="video-thumb">▶</div><div class="video-info-text"><strong>Lorem ipsum</strong><br><span>XXX views · X weeks ago</span></div></div>
+      <div class="video-mock"><div class="video-thumb">▶</div><div class="video-info-text"><strong>Lorem ipsum</strong><br><span>XXX views · X months ago</span></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-label reveal">// 03 — Work</div>
+  <h2 class="section-title reveal">MY <em>PROJECTS</em></h2>
+  <div class="projects-grid">
+
+    <div class="project-card reveal">
+      <div class="project-icon">🚀</div>
+      <div class="project-title">Project Alpha</div>
+      <p class="project-desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <div class="project-tech"><span class="tech-badge">React</span><span class="tech-badge">Node.js</span><span class="tech-badge">MongoDB</span></div>
+      <div class="project-links"><a href="#" class="project-link">⬡ Live Demo</a><a href="#" class="project-link">⬡ GitHub</a></div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-icon">🎮</div>
+      <div class="project-title">Project Beta</div>
+      <p class="project-desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <div class="project-tech"><span class="tech-badge">Python</span><span class="tech-badge">FastAPI</span><span class="tech-badge">TailwindCSS</span></div>
+      <div class="project-links"><a href="#" class="project-link">⬡ Live Demo</a><a href="#" class="project-link">⬡ GitHub</a></div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-icon">🤖</div>
+      <div class="project-title">Project Gamma</div>
+      <p class="project-desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <div class="project-tech"><span class="tech-badge">TypeScript</span><span class="tech-badge">OpenAI API</span><span class="tech-badge">Vercel</span></div>
+      <div class="project-links"><a href="#" class="project-link">⬡ Live Demo</a><a href="#" class="project-link">⬡ GitHub</a></div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-icon">🎵</div>
+      <div class="project-title">Project Delta</div>
+      <p class="project-desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <div class="project-tech"><span class="tech-badge">JavaScript</span><span class="tech-badge">WebAudio API</span><span class="tech-badge">Canvas</span></div>
+      <div class="project-links"><a href="#" class="project-link">⬡ Live Demo</a><a href="#" class="project-link">⬡ GitHub</a></div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-icon">🔮</div>
+      <div class="project-title">Project Epsilon</div>
+      <p class="project-desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+      <div class="project-tech"><span class="tech-badge">Rust</span><span class="tech-badge">WebAssembly</span><span class="tech-badge">Three.js</span></div>
+      <div class="project-links"><a href="#" class="project-link">⬡ Live Demo</a><a href="#" class="project-link">⬡ GitHub</a></div>
+    </div>
+
+    <div class="project-card reveal" id="comingSoonCard" style="border:1px dashed rgba(0,245,255,0.2);display:flex;align-items:center;justify-content:center;text-align:center;min-height:280px;">
+      <div>
+        <div style="font-size:3rem;margin-bottom:1rem;" id="spinStar">✦</div>
+        <div style="color:rgba(240,240,240,0.3);font-size:0.8rem;line-height:2;">More coming soon...<br>Always building something.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONTACT -->
+<section id="contact" class="contact-section">
+  <div class="section-label reveal">// 04 — Let's talk</div>
+  <h2 class="section-title reveal">GET IN <em>TOUCH</em></h2>
+  <p class="reveal" style="color:rgba(240,240,240,0.5);font-size:0.85rem;max-width:400px;margin:0 auto;line-height:2;">Have a project idea, collab proposal, or just want to say hi?<br>I don't bite. Usually.</p>
+  <div class="social-grid">
+    <a href="mailto:skioneczek@gmail.com"                class="social-card reveal" data-toast="📧 Opening your mail app!"><div class="social-icon">✉️</div><div style="font-size:0.85rem;">skioneczek@gmail.com</div><div class="social-name">Email</div></a>
+    <a href="https://www.youtube.com/@napewnonieskionek" target="_blank" class="social-card reveal" data-toast="🎬 Heading to YouTube!"><div class="social-icon">📺</div><div style="font-size:0.85rem;">@@napewnonieskionek</div><div class="social-name">YouTube</div></a>
+    <a href="#" id="discordLink" class="social-card reveal" data-toast="📋 Copied my username!"><div class="social-icon">🤖</div><div style="font-size:0.85rem;">Add me</div><div class="social-name">Discord</div></a>
+  </div>
+</section>
+
+<footer><p>MADE WITH ♥ & CAFFEINE · © 2026 Skioneczek · ALL RIGHTS RESERVED</p></footer>
+
+<script>
+/* ══════════════════════════════
+   1. CURSOR + LAZY TRAIL
+══════════════════════════════ */
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+const TRAIL=8, trails=[];
+
+for(let i=0;i<TRAIL;i++){
+  const d=document.createElement('div');
+  d.className='trail-dot';
+  const s=5-i*0.4;
+  d.style.cssText=`width:${s}px;height:${s}px;opacity:0;position:fixed;border-radius:50%;background:var(--pink);pointer-events:none;z-index:9990;transform:translate(-50%,-50%)`;
+  document.body.appendChild(d);
+  trails.push({el:d,x:0,y:0});
+}
+
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+document.addEventListener('mousedown',()=>cursor.classList.add('clicking'));
+document.addEventListener('mouseup',  ()=>cursor.classList.remove('clicking'));
+
+(function loop(){
+  rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  let px=mx,py=my;
+  trails.forEach((t,i)=>{
+    t.x+=(px-t.x)*(0.35-i*0.03);
+    t.y+=(py-t.y)*(0.35-i*0.03);
+    t.el.style.left=t.x+'px'; t.el.style.top=t.y+'px';
+    t.el.style.opacity=0.5-i*0.06;
+    px=t.x; py=t.y;
+  });
+  requestAnimationFrame(loop);
+})();
+
+document.querySelectorAll('a,button,.project-card,.social-card,.video-mock,.tag,.tech-badge,.avatar-placeholder,.nav-logo').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ cursor.style.width='16px';cursor.style.height='16px';cursor.style.background='var(--pink)';ring.classList.add('on-link'); });
+  el.addEventListener('mouseleave',()=>{ cursor.style.width='10px';cursor.style.height='10px';cursor.style.background='var(--cyan)';ring.classList.remove('on-link'); });
+});
+
+/* ══════════════════════════════
+   2. CLICK RIPPLE
+══════════════════════════════ */
+document.addEventListener('click',e=>{
+  const r=document.createElement('div');
+  r.className='ripple';
+  r.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;width:40px;height:40px;`;
+  document.body.appendChild(r);
+  setTimeout(()=>r.remove(),700);
+});
+
+/* ══════════════════════════════
+   3. HERO PARALLAX
+══════════════════════════════ */
+const heroP=document.getElementById('heroParallax');
+document.addEventListener('mousemove',e=>{
+  const dx=(e.clientX/window.innerWidth-0.5)*28;
+  const dy=(e.clientY/window.innerHeight-0.5)*18;
+  heroP.style.transform=`translate(${dx}px,${dy}px)`;
+});
+
+/* ══════════════════════════════
+   4. NAV SHRINK
+══════════════════════════════ */
+window.addEventListener('scroll',()=>document.getElementById('mainNav').classList.toggle('scrolled',scrollY>60));
+
+/* ══════════════════════════════
+   5. TYPEWRITER
+══════════════════════════════ */
+const phrases = [
+  'Building for people.',
+  'Jeeze i LOVE coffee!',
+  'Building stuff that i enjoy!',
+  'Making the internet weirder. 🖤'
+];
+
+const typeEl = document.getElementById('typewriterText');
+let pi = 0, ci = 0, del = false;
+
+function typeLoop() {
+  const chars = Array.from(phrases[pi]); // converts string to array of proper characters
+  if (!del) {
+    typeEl.textContent = chars.slice(0, ++ci).join('');
+    if (ci === chars.length) {
+      del = true;
+      setTimeout(typeLoop, 1800);
+      return;
+    }
+    setTimeout(typeLoop, 65);
+  } else {
+    typeEl.textContent = chars.slice(0, --ci).join('');
+    if (ci === 0) {
+      del = false;
+      pi = (pi + 1) % phrases.length;
+      setTimeout(typeLoop, 300);
+      return;
+    }
+    setTimeout(typeLoop, 35);
+  }
+}
+
+setTimeout(typeLoop, 1200);
+
+/* ══════════════════════════════
+   6. TEXT SCRAMBLE on hero name
+══════════════════════════════ */
+const CHARS='!<>-_\\/[{*?#@$%&efq79';
+const nameEl=document.getElementById('heroName');
+const origName=nameEl.textContent;
+let sTimer;
+nameEl.addEventListener('mouseenter',()=>{
+  let iter=0; clearInterval(sTimer);
+  sTimer=setInterval(()=>{
+    nameEl.textContent=origName.split('').map((c,i)=>{
+      if(c===' ')return ' ';
+      if(i<iter)return origName[i];
+      return CHARS[Math.floor(Math.random()*CHARS.length)];
+    }).join('');
+    iter+=0.7;
+    if(iter>=origName.length){clearInterval(sTimer);nameEl.textContent=origName;}
+  },40);
+});
+
+/* ══════════════════════════════
+   7. AVATAR EMOJI CYCLE
+══════════════════════════════ */
+const emojiSet=['😈','🤖','🎮','🔮','💀','🧿','⚡','🕹️','👾','🦾'];
+let emojiIdx=0;
+document.getElementById('avatarEmoji').addEventListener('click',function(){
+  emojiIdx=(emojiIdx+1)%emojiSet.length;
+  this.style.transition='transform 0.18s ease';
+  this.style.transform='scale(0) rotate(180deg)';
+  setTimeout(()=>{
+    this.textContent=emojiSet[emojiIdx];
+    this.style.transition='transform 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+    this.style.transform='scale(1.07) rotate(0deg)';
+    setTimeout(()=>this.style.transform='',450);
+  },200);
+});
+
+/* ══════════════════════════════
+   8. COUNT-UP STATS
+══════════════════════════════ */
+function animateCount(el){
+  const target=parseInt(el.dataset.target);
+  const suffix=el.dataset.suffix||'';
+  let cur=0; const step=Math.ceil(target/40);
+  const iv=setInterval(()=>{
+    cur=Math.min(cur+step,target);
+    el.textContent=cur+suffix;
+    if(cur>=target)clearInterval(iv);
+  },40);
+}
+
+/* ══════════════════════════════
+   9. PROJECT CARD SPOTLIGHT
+══════════════════════════════ */
+document.querySelectorAll('.project-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    card.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
+    card.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
+  });
+});
+
+/* ══════════════════════════════
+   10. SCROLL REVEAL + COUNT TRIGGER
+══════════════════════════════ */
+const revObs=new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{
+    if(e.isIntersecting){
+      setTimeout(()=>e.target.classList.add('visible'),i*80);
+      e.target.querySelectorAll('[data-target]').forEach(animateCount);
+      revObs.unobserve(e.target);
+    }
+  });
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>revObs.observe(el));
+
+/* ══════════════════════════════
+   11. TOAST
+══════════════════════════════ */
+const toastEl=document.getElementById('toast');
+let toastT;
+document.querySelectorAll('[data-toast]').forEach(el=>{
+  el.addEventListener('click',()=>{
+    toastEl.textContent=el.dataset.toast;
+    toastEl.classList.add('show');
+    clearTimeout(toastT);
+    toastT=setTimeout(()=>toastEl.classList.remove('show'),2500);
+  });
+});
+
+/* ══════════════════════════════
+   12. SPINNING STAR (coming soon card)
+══════════════════════════════ */
+const spinStar=document.getElementById('spinStar');
+const spinCard=document.getElementById('comingSoonCard');
+if(spinStar&&spinCard){
+  let deg=0,spinning=false,raf;
+  spinCard.addEventListener('mouseenter',()=>{
+    spinning=true;
+    (function go(){if(!spinning)return;deg+=5;spinStar.style.transform=`rotate(${deg}deg) scale(1.3)`;spinStar.style.transition='none';raf=requestAnimationFrame(go);})();
+  });
+  spinCard.addEventListener('mouseleave',()=>{
+    spinning=false;cancelAnimationFrame(raf);
+    spinStar.style.transition='transform 0.5s ease';
+    spinStar.style.transform='rotate(0deg) scale(1)';
+  });
+}
+
+/* ══════════════════════════════
+   13. KONAMI CODE Easter Egg
+══════════════════════════════ */
+const k=[38,38,40,40,37,39,37,39,66,65];let ki=0;
+document.addEventListener('keydown',e=>{
+  if(e.keyCode===k[ki]){ki++;
+    if(ki===k.length){ki=0;
+      document.head.insertAdjacentHTML('beforeend','<style>@keyframes rf{0%{background:rgba(255,45,120,0)}20%{background:rgba(255,45,120,0.3)}40%{background:rgba(0,245,255,0.3)}60%{background:rgba(157,78,221,0.3)}80%{background:rgba(57,255,20,0.2)}100%{background:transparent}}</style>');
+      const f=document.createElement('div');
+      f.style.cssText='position:fixed;inset:0;z-index:9999;pointer-events:none;animation:rf 1s ease forwards;';
+      document.body.appendChild(f);setTimeout(()=>f.remove(),1100);
+      toastEl.textContent='🎮 CHEAT CODE ACTIVATED · ur a real one';
+      toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),3500);
+    }
+  } else ki=0;
+});
+
+/* ══════════════════════════════
+   14. TILT on project cards (subtle 3D)
+══════════════════════════════ */
+document.querySelectorAll('.project-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const cx=r.left+r.width/2, cy=r.top+r.height/2;
+    const dx=(e.clientX-cx)/r.width, dy=(e.clientY-cy)/r.height;
+    card.style.transform=`translateY(-8px) scale(1.015) rotateX(${-dy*5}deg) rotateY(${dx*5}deg)`;
+    card.style.transformStyle='preserve-3d';
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='';
+    card.style.transformStyle='';
+  });
+});
+
+/* ══════════════════════════════
+   15. SOCIAL CARD TILT too
+══════════════════════════════ */
+document.querySelectorAll('.social-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const dx=(e.clientX-r.left-r.width/2)/r.width;
+    const dy=(e.clientY-r.top-r.height/2)/r.height;
+    card.style.transform=`translateY(-9px) scale(1.05) rotateX(${-dy*7}deg) rotateY(${dx*7}deg)`;
+  });
+  card.addEventListener('mouseleave',()=>card.style.transform='');
+});
+
+/* ══════════════════════════════
+   16. coppy DC username
+══════════════════════════════ */
+const discordUsername = "skioneczek";
+
+document.getElementById('discordLink').addEventListener('click', (e) => {
+  e.preventDefault(); // prevent any default link action
+  navigator.clipboard.writeText(discordUsername)
+
+    .catch(err => console.error('Failed to copy:', err));
+});
+
+window.addEventListener('load', () => {
+  if (!window.location.hash) {
+    document.getElementById('about').scrollIntoView({ behavior: 'instant' });
+  }
+});
+</script>
+</body>
+</html>
